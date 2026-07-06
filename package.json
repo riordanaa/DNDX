@@ -1,0 +1,13 @@
+{
+  "name": "crossing-steel",
+  "version": "1.0.0",
+  "description": "Crossing Steel - a d20-tradition historical medieval combat RPG and its digital table",
+  "private": true,
+  "scripts": {
+    "start": "node app/server.js",
+    "test": "node app/smoketest.js 8420"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

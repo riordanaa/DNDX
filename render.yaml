@@ -1,0 +1,10 @@
+# Render.com blueprint — deploys the Crossing Steel digital table on the free plan.
+# In Render: New → Blueprint → pick this repo → Apply. That's the whole setup.
+services:
+  - type: web
+    name: crossing-steel
+    runtime: node
+    plan: free
+    buildCommand: "echo no build needed"
+    startCommand: node app/server.js
+    healthCheckPath: /api/content
