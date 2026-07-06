@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Crossing Steel — Game Master</title>
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<div class="topbar">
+  <h1 style="color:var(--accent)">CROSSING STEEL — GM</h1>
+  <span id="who" class="small"></span>
+  <span class="spacer"></span>
+  <span id="phase"></span>
+  <button class="mini" onclick="localStorage.clear();location.href='/'">Leave table</button>
+</div>
+<div class="wrap">
+  <div class="tabs" id="tabs"></div>
+  <div id="main"><p class="small">Connecting…</p></div>
+  <div id="editor"></div>
+</div>
+<script src="/common.js"></script>
+<script src="/gm.js"></script>
+</body>
+</html>

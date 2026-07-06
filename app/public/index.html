@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Crossing Steel — the digital table</title>
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<div class="join">
+  <h1>CROSSING STEEL</h1>
+  <p class="small">A grand manual of historical combat — the digital table. One Game Master runs the fight; each player sees only what their fighter would.</p>
+  <div class="card">
+    <label>Your name</label><br>
+    <input id="name" style="width:100%;margin:.3rem 0" placeholder="e.g. Aidan">
+    <hr>
+    <button class="primary" id="gmBtn" style="width:100%">Enter as GAME MASTER</button>
+    <p class="small center">— or claim a fighter —</p>
+    <div id="chars"><small>Loading the roster…</small></div>
+    <p class="small">No fighters yet? The GM creates them in the console, or claim one after the GM has set the table. Players can also build a fighter after joining as GM… no — ask your GM nicely.</p>
+  </div>
+</div>
+<script src="/common.js"></script>
+<script>
+(async () => {
+  const view = await (await fetch('/api/state')).json();
+  const box = document.getElementById('chars');
+  box.innerHTML = '';
+  const pcs = (view.characters || []).filter(c => !c.npc);
+  if (!pcs.length) box.append(h('small', {}, 'The roster is empty.'));
+  for (const c of pcs) {
+    box.append(h('div', { class: 'flexrow', style: 'margin:.25rem 0' },
+      h('button', { onclick: () => join('player', c.id), disabled: false }, 'Claim'),
+      h('span', {}, ' ' + c.name + ' '),
+      c.player ? h('small', {}, `(played by ${c.player})`) : h('small', {}, '(unclaimed)')));
+  }
+  document.getElementById('gmBtn').onclick = () => join('gm');
+  async function join(role, characterId) {
+    const name = document.getElementById('name').value.trim();
+    if (!name) return toast('A name, at least.');
+    try {
+      const res = await fetch('/api/join', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name, role, characterId }) });
+      const j = await res.json();
+      if (j.error) return toast(j.error);
+      localStorage.setItem('cs_token', j.token);
+      localStorage.setItem('cs_role', role);
+      location.href = role === 'gm' ? '/gm.html' : '/player.html';
+    } catch (e) { toast(String(e)); }
+  }
+})();
+</script>
+</body>
+</html>

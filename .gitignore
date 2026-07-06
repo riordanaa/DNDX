@@ -1,0 +1,18 @@
+# runtime state & logs (the app recreates data/ on boot)
+app/data/
+
+# node
+node_modules/
+npm-debug.log*
+package-lock.json
+
+# local backups / archives
+*.zip
+
+# OS / editor junk
+.DS_Store
+Thumbs.db
+desktop.ini
+*.swp
+.vscode/
+.idea/
