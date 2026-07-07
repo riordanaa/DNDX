@@ -98,6 +98,19 @@ Armor is **Soak by damage type** (Cut/Thrust/Blunt), subtracted before Toughness
 4. **Wrestling** — which is why every armored treatise from Fiore to Gladiatoria is half a wrestling book.
 Armored dueling is thus a *system within the system*: close, bind, throw, pin, rondel. Exactly as drawn, plate by plate, in 1443.
 
+### §4.3b Armor Points and Wear
+
+Be clear about what armor *is* in this system: it does **not** make you harder to hit — footwork, steel, and the Combat Pool do that. Armor is **Armor Points absorbed from every blow that lands**: the soak values above are subtracted from each hit's damage, by damage type, absorbing some or all of it. A blow the harness fully absorbs *happened* — it rang, it bruised, it counted a Daze if blunt — the mail simply held.
+
+And holding has a price. Armor is rivets, laces, straps, and padding, and a hard afternoon ruins all four:
+
+- **Wear:** whenever a blow's damage (before soak) **equals or exceeds** the armor's current soak against that damage type, mark **1 Wear** on the harness. A **Critical** (§1.8b) marks **2**.
+- **Battering:** for every **4 Wear**, *all three* soak values drop by 1 (to a floor of 0) — sprung rivets, cut laces, matted padding, dented plates that no longer glance.
+- **Shields** keep their own rule: they are Cleaved whole (§4.2), not worn down.
+- **Repair:** an armorer and a day per 4 Wear; field botching with cord and prayer restores 1 between fights.
+
+This is why judicial champions arrived in *fresh* harness, why the sagas count blows "until the mail was rent," and why Round 9 against a poleaxe is a worse place for your mail shirt than Round 1. The wall of steel is real; it is also perishable.
+
 ## 4.4 The Terrain Profile
 
 The GM opens any fight by filling one line-set. Five entries, thirty seconds, and the alley and the tourney field become different games:

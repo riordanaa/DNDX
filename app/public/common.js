@@ -187,7 +187,9 @@ function declForm(view, me, allCombatants, existing, onSubmit) {
           me.sheet && me.sheet.school && CONTENT.SCHOOLS[me.sheet.school] ? [h('label', {}, 'Ward '), h('br'), sel(['', ...CONTENT.SCHOOLS[me.sheet.school].wards], d.ward || '', v => d.ward = v || null), h('br')] : null,
           h('label', {}, h('input', { type: 'checkbox', checked: d.resistMeasure !== false, onchange: e => d.resistMeasure = e.target.checked }), ' Resist measure changes'),
           h('br'), h('label', {}, h('input', { type: 'checkbox', checked: !!d.gritAttack, onchange: e => d.gritAttack = e.target.checked }), ' Spend Grit to save a near-miss attack (+4)'),
-          h('br'), h('label', {}, h('input', { type: 'checkbox', checked: !!d.gritGuard, onchange: e => d.gritGuard = e.target.checked }), ' Spend Grit to save a near-miss Guard (+4)'))),
+          h('br'), h('label', {}, h('input', { type: 'checkbox', checked: !!d.gritGuard, onchange: e => d.gritGuard = e.target.checked }), ' Spend Grit to save a near-miss Guard (+4)'),
+          h('br'), h('label', {}, h('input', { type: 'checkbox', checked: !!d.useOwnDie, onchange: e => { d.useOwnDie = e.target.checked; if (!e.target.checked) d.manualD20 = null; render(); } }), ' 🎲 I’ll roll my own d20 to hit'),
+          d.useOwnDie ? h('span', {}, ' → ', h('input', { type: 'number', min: 1, max: 20, value: d.manualD20 || '', placeholder: '1–20', oninput: e => d.manualD20 = +e.target.value }), h('small', {}, ' (roll the real die, type it here)')) : null)),
       h('div', { class: 'flexrow', style: 'margin-top:.5rem' },
         h('button', { class: 'primary', onclick: () => onSubmit(d) }, existing ? 'Update declaration' : 'Declare'),
         h('small', {}, 'You may change it until the GM resolves.')));

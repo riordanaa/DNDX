@@ -57,7 +57,7 @@ At the moment violence begins, every combatant is in one of four states:
 | **Laboring** (≤ ⅓) | −2 all rolls; CP −2; no All-Out Attack, Charge, or Rush |
 | **Spent** (0) | −4 all rolls; CP halved (round down); to attack at all requires Willpower TN 15; Move halved |
 
-**Recovery:** the **Breathe** action (Full Guard, no attack) restores **1 + END Adj (min 1)** SP at Upkeep. Out of combat, full SP returns in ten minutes of rest — faster than Blood, much faster than Composure.
+**Recovery:** the **Breathe** action (Full Guard, no attack) restores **1 + END Adj (min 1)** SP at Upkeep — capped at 1 while carrying broken ribs (Ch. 1, localized effects). Out of combat, full SP returns in ten minutes of rest — faster than Blood, much faster than Composure.
 
 **Design note — why fights pause.** Two Laboring duelists circling out of measure, chests heaving, is not failure to fight: it *is* fighting. Every honest account from the judicial lists to the holmgang describes the pauses. The system produces them naturally: when both pools are down and both fighters are Winded, Breathing becomes correct play, and the fight acquires its historical rhythm — fury, stalemate, fury.
 

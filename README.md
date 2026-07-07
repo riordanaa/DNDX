@@ -26,6 +26,7 @@
 | Running the Fight | [07-running-the-fight.md](rulebook/07-running-the-fight.md) | The Game Master's chapter: NPC tiers, morale and the rout, building scenarios from knife fight to melee, worked examples of play |
 | Sources | [08-sources.md](rulebook/08-sources.md) | Annotated bibliography — every historical and modern source used, and what each provides |
 | Web Application Specification | [09-webapp-spec.md](rulebook/09-webapp-spec.md) | Full coding spec for a digital table: player views, GM console, real-time exchange resolution engine |
+| The Bestiary | [10-bestiary.md](rulebook/10-bestiary.md) | Twelve creatures that fight with natural weapons — eight beasts, four monsters of the sagas, Nights, and Shahnameh — plus the traits that run them |
 
 ## The System in Sixty Seconds
 

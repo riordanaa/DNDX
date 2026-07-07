@@ -42,9 +42,11 @@ function ok(name, cond) { console.log((cond ? '  ok ' : 'FAIL ') + name); if (!c
     startingBand: 'Close', participants: [
       { characterId: bran, side: 'Guards', readiness: 'Unready' },
       { characterId: kesra, side: 'Alley', readiness: 'Set' },
-      { mookTemplate: 'footpad', side: 'Alley', count: 2 } ] });
+      { mookTemplate: 'footpad', side: 'Alley', count: 2 },
+      { monsterTemplate: 'wolf', side: 'Alley' } ] });
   let gv = await view(gm);
-  ok('encounter running, 4 combatants', gv.encounter && gv.encounter.combatantsFull.length === 4);
+  ok('encounter running, 5 combatants', gv.encounter && gv.encounter.combatantsFull.length === 5);
+  ok('wolf on the field with natural arms', gv.encounter.combatantsFull.some(c => c.name.includes('Wolf') && c.weaponId === 'bite'));
   const cbBran = gv.encounter.combatantsFull.find(c => c.characterId === bran);
   const cbKesra = gv.encounter.combatantsFull.find(c => c.characterId === kesra);
   ok('derivation: Bran CP 4', cbBran.derived.cp === 4);
@@ -52,14 +54,17 @@ function ok(name, cond) { console.log((cond ? '  ok ' : 'FAIL ') + name); if (!c
   ok('entry checks logged', gv.encounter.log.length >= 2);
 
   // ROUND 1: ambush — Bran unready, Kesra strikes with the second knife
-  await api('/api/declare', { token: gm, combatantId: cbKesra.id, decl: { maneuver: 'strike', techniqueId: 'secondknife', targetId: cbBran.id, weaponId: 'knife', mode: 0, ap: 5, gp: 1, riposte: 'riposte' } });
+  await api('/api/declare', { token: gm, combatantId: cbKesra.id, decl: { maneuver: 'strike', techniqueId: 'secondknife', targetId: cbBran.id, weaponId: 'knife', mode: 0, ap: 5, gp: 1, riposte: 'riposte', manualD20: 20 } });
   await api('/api/npc/auto', { token: gm }); // mooks pile in (won't overwrite Kesra? it will — re-declare Kesra after)
-  await api('/api/declare', { token: gm, combatantId: cbKesra.id, decl: { maneuver: 'strike', techniqueId: 'secondknife', targetId: cbBran.id, weaponId: 'knife', mode: 0, ap: 5, gp: 1, riposte: 'riposte' } });
+  await api('/api/declare', { token: gm, combatantId: cbKesra.id, decl: { maneuver: 'strike', techniqueId: 'secondknife', targetId: cbBran.id, weaponId: 'knife', mode: 0, ap: 5, gp: 1, riposte: 'riposte', manualD20: 20 } });
   await api('/api/declare', { token: player, combatantId: cbBran.id, decl: { maneuver: 'strike', targetId: cbKesra.id, weaponId: 'arming', ap: 2, gp: 2, defenseMode: 'parry', riposte: 'riposte' } });
   await api('/api/resolve', { token: gm });
   gv = await view(gm);
   ok('phase review after resolve', gv.encounter.phase === 'review');
   ok('draft summary exists', gv.encounter.draftSummary.includes('ROUND 1'));
+  const r1log = gv.encounter.log.map(l => l.text).join('\n');
+  ok('manual d20 honored', r1log.includes('[d20 rolled at the table]'));
+  ok('critical fired on the manual 20', /CRITICAL/.test(r1log));
   await api('/api/summary', { token: gm, text: gv.encounter.draftSummary + '\n[GM note: the alley smells of fish.]' });
   await api('/api/publish', { token: gm });
   let pv = await view(player);

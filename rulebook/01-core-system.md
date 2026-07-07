@@ -177,7 +177,32 @@ For an engaged pair (the melee scaling rules are in Chapter 7):
 | 8–14 | **Deep** — clean through the guard | +5 |
 | 15+ | **Perfect** — the drawing-room example, the saga verse | +8 |
 
-A natural 20 on the attack die improves the result by one row after margins are computed. A natural 1 is a **Falter**: the attack fails, and the attacker's next Guard is at −2 (blade out of line, balance gone).
+A natural 20 on the attack die always touches — treat the margin as at least 1 — and triggers a **Critical** (§1.8b). A natural 1 is a **Falter**: the attack fails, and the attacker's next Guard is at −2 (blade out of line, balance gone).
+
+### §1.8b Criticals: the saga blow
+
+Some blows land the way the chronicles remember. First, the fighter's **Might Adj = Strength Adjustment, +1 with a two-handed weapon** (range −5 to +6).
+
+**When a Critical triggers:**
+- a **natural 20**, always (and the blow always at least Grazes);
+- a **natural 19**, if Might Adj is +1 or better *and* the attack actually hit;
+- a **natural 18**, if Might Adj is +3 or better *and* the attack actually hit.
+
+The strong don't just hit harder; they turn ordinary openings into legend more often.
+
+**The Critical Roll: d20 + Might Adj**, applied *on top of* the normal damage pipeline:
+
+| Roll | Critical | Effect |
+|---|---|---|
+| ≤ 5 | **Telling blow** | +3 damage |
+| 6–10 | **Cruel blow** | the wound lands **one level worse**; +1 Blood |
+| 11–14 | **Maiming blow** | one level worse, plus the **location maim** (below); victim takes 1 Stress (min. 1 after soak) |
+| 15–18 | **Terrible blow** | **two levels worse**, the location maim, 2 Stress to the victim and 1 to every ally of theirs who sees it (min. 1) |
+| 19+ | **Legendary blow** | as Terrible — and the head or neck means the death clock now; a limb is shattered or off (permanent); the torso is Mortal. The attacker earns **+1 Grit**; the skalds earn a verse |
+
+**Location maims** (Maiming and up): *Head* — Daze +4, blood sheets the eyes (Blinded 1 Round). *Neck* — +2 further Blood. *Weapon arm* — the weapon falls; arm useless until bound. *Off arm* — shield or grip ruined. *Leg* — knocked prone, Move halved for the fight. *Torso* — the wind driven out: lose the next action and 2 Stamina. Against armor, a Critical also batters the harness (**+2 Wear**, Ch. 4 §4.3b).
+
+Mooks hit by a Cruel result or better simply lose one extra Doom box (two on Terrible+). Criticals happen *to* player characters too; that is what Grit's wound-downgrade is for.
 
 ### Damage
 
@@ -211,6 +236,21 @@ Roll d20 (or accept a Called Shot):
 | 16+ | **Mortal** | down and dying | death clock, Ch. 3 |
 
 Wound penalties stack. Two Light wounds and a Serious is −4 to everything you do, and the Ledger does not care how good your school was.
+
+### Where the steel went: localized effects
+
+The generic penalty says how badly you are hurt; the location says *what stops working*. These riders apply on top of the wound table:
+
+| Location | Any wound | Serious | Grievous |
+|---|---|---|---|
+| **Head** | — | blood in the eyes: Blinded (−4) for 1 Round | + Daze +4 |
+| **Neck** | +1 extra Blood | +1 extra Blood | +1 extra Blood; Pain check at +5 TN |
+| **Torso** | — | the wind driven out: lose 2 Stamina | broken ribs: Breathe recovers only 1 SP for the rest of the fight |
+| **Weapon arm** | — | drop check (Coordination TN 15) | arm useless: weapon falls; that arm is done until treated |
+| **Off arm** | — | shield-drop check (Reflexes TN 15) | arm useless; no Block, grapple Contests −4 |
+| **Leg** | — | Move −1; Void Guard −2 | knockdown check (Balance TN 15); down to a crawl if it fails twice |
+
+A fight rarely ends because a number ran out. It ends because a hand stopped gripping, an eye stopped seeing, or a knee stopped holding — which is exactly what this table is for.
 
 ---
 

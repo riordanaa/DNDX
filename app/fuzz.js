@@ -36,7 +36,9 @@ const view = async t => (await fetch(`${BASE}/api/state?token=${t}`)).json();
       { characterId: ids[2], side: 'B', readiness: 'Ready', mounted: true },
       { characterId: ids[3], side: 'A', readiness: 'Wary' },
       { mookTemplate: 'garrison', side: 'A', count: 2 },
-      { mookTemplate: 'rider', side: 'B', count: 2 } ] });
+      { mookTemplate: 'rider', side: 'B', count: 2 },
+      { monsterTemplate: rnd(['bear', 'boar', 'draugr', 'zmey']), side: 'B' },
+      { monsterTemplate: 'wolf', count: 2, side: 'A' } ] });
 
   let crashes = 0;
   for (let round = 1; round <= ROUNDS; round++) {
@@ -58,6 +60,7 @@ const view = async t => (await fetch(`${BASE}/api/state?token=${t}`)).json();
         weaponId: rnd(cb.sheet.weapons || ['fists']), mode: 0, ap, gp: cp - ap,
         defenseMode: rnd(['parry','block','void','wrestle']), riposte: rnd(['riposte','vor']),
         calledShot: Math.random() < 0.15 ? rnd(['head','arm','leg','gaps']) : null,
+        manualD20: Math.random() < 0.15 ? 1 + Math.floor(Math.random() * 20) : null,
         gritAttack: Math.random() < 0.2, gritGuard: Math.random() < 0.2, resistMeasure: Math.random() < 0.8 };
       try { await api('/api/declare', { token: gm, combatantId: cb.id, decl }); }
       catch (e) { console.error('declare error:', e.message); crashes++; }

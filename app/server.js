@@ -57,16 +57,30 @@ function makeCombatant(p, i, r) {
       weaponId: t.weapon, init: E.d20(r) + 2, sp: 99, spMax: 99, blood: 0, stress: 0, stressState: 'Yellow', daze: 0,
       grit: 0, wounds: [], flags: {}, readiness: p.readiness || 'Ready', mounted: !!t.mounted, bandsNote: null };
   }
+  if (p.monsterTemplate) {
+    const m = C.MONSTERS[p.monsterTemplate];
+    const sheet = { name: m.name, attrs: { ...m.attrs }, skills: { ...m.skills }, schooling: 'Drilled', er: m.er,
+      temperament: m.temperament, weapons: [...m.weapons], armor: m.armor, shield: 'none', techniques: [], grit: 0 };
+    const derived = E.derive(sheet);
+    const weaponId = m.weapons[0];
+    const w = C.WEAPONS[weaponId] || C.WEAPONS.fists;
+    return { id, kind: 'npc', characterId: null, name: p.name || ((p.count || 1) > 1 ? `${m.name} ${i + 1}` : m.name),
+      side: p.side, sheet, derived, traits: [...(m.traits || [])], monster: p.monsterTemplate, monsterNotes: m.notes,
+      weaponId, init: E.d20(r) + Math.floor(sheet.attrs.RFX / 10) + (w.spd || 0),
+      sp: derived.spMax, spMax: derived.spMax, blood: 0, stress: 0, stressState: 'Yellow', daze: 0, grit: 0,
+      wounds: [], flags: {}, readiness: p.readiness || 'Ready', mounted: false, reloadLeft: 0, tempFam: {},
+      temperament: m.temperament, rung: null, wear: 0 };
+  }
   const ch = state.characters[p.characterId];
   const sheet = JSON.parse(JSON.stringify(ch));
   const derived = E.derive(sheet);
   const weaponId = p.weaponId || (sheet.weapons && sheet.weapons[0]) || 'arming';
   const w = C.WEAPONS[weaponId] || C.WEAPONS.fists;
-  return { id, kind: ch.npc ? 'npc' : 'pc', characterId: ch.id, name: ch.name, side: p.side, sheet, derived,
+  return { id, kind: ch.npc ? 'npc' : 'pc', characterId: ch.id, name: ch.name, side: p.side, sheet, derived, traits: [],
     weaponId, init: E.d20(r) + Math.floor((sheet.attrs.RFX || 0) / 10) + (w.spd || 0),
     sp: derived.spMax, spMax: derived.spMax, blood: 0, stress: 0, stressState: 'Yellow', daze: 0,
     grit: sheet.grit != null ? sheet.grit : 2, wounds: [], flags: { rite: !!p.rite }, readiness: p.readiness || 'Ready',
-    mounted: !!p.mounted, reloadLeft: 0, tempFam: {}, temperament: sheet.temperament || 'flight', rung: null };
+    mounted: !!p.mounted, reloadLeft: 0, tempFam: {}, temperament: sheet.temperament || 'flight', rung: null, wear: 0 };
 }
 
 // ---------- legality: what can this combatant declare? ----------
@@ -145,8 +159,8 @@ function route(method, p, fn) { routes[method + ' ' + p] = fn; }
 route('GET', '/api/content', () => ({ ATTRS: C.ATTRS, SKILLS: C.SKILLS, BANDS: C.BANDS, GRAPPLE_RUNGS: C.GRAPPLE_RUNGS,
   WEAPONS: C.WEAPONS, ARMOR: C.ARMOR, SHIELDS: C.SHIELDS, MANEUVERS: C.MANEUVERS, SCHOOLS: C.SCHOOLS,
   BACKGROUNDS: C.BACKGROUNDS, SCHOOLING: C.SCHOOLING, TECH_SLOTS: C.TECH_SLOTS, ER_GRADES: C.ER_GRADES,
-  MOOK_TEMPLATES: C.MOOK_TEMPLATES, TERRAIN: C.TERRAIN, STRESS_TRIGGERS: C.STRESS_TRIGGERS,
-  FAMILIARITY: C.FAMILIARITY, READINESS: C.READINESS, WOUND_LEVELS: C.WOUND_LEVELS }));
+  MOOK_TEMPLATES: C.MOOK_TEMPLATES, MONSTERS: C.MONSTERS, CRIT_TIERS: C.CRIT_TIERS, TERRAIN: C.TERRAIN,
+  STRESS_TRIGGERS: C.STRESS_TRIGGERS, FAMILIARITY: C.FAMILIARITY, READINESS: C.READINESS, WOUND_LEVELS: C.WOUND_LEVELS }));
 
 route('POST', '/api/join', (b) => {
   if (!b.name) throw 'A name, at least.';
@@ -209,6 +223,7 @@ route('POST', '/api/declare', (b, auth) => {
   const cp = E.cpNow(cb);
   d.ap = Math.max(0, Math.min(cp, d.ap || 0));
   d.gp = Math.max(0, Math.min(cp - d.ap, d.gp || 0));
+  if (d.manualD20 != null) { const n = Math.floor(+d.manualD20); d.manualD20 = (n >= 1 && n <= 20) ? n : null; }
   d.combatantId = cb.id;
   if (d.weaponId) cb.weaponId = d.weaponId;
   e.declarations[cb.id] = d;
@@ -250,7 +265,7 @@ route('POST', '/api/publish', (b, auth) => {
 route('POST', '/api/override', (b, auth) => {
   gm(auth); const e = enc();
   const cb = e.combatants.find(c => c.id === b.combatantId); if (!cb) throw 'No such combatant.';
-  const allowed = ['sp', 'blood', 'stress', 'daze', 'grit', 'downed', 'dead', 'prone', 'fled', 'yielded', 'readiness', 'mounted', 'weaponId', 'init', 'stressState', 'doomLeft'];
+  const allowed = ['sp', 'blood', 'stress', 'daze', 'grit', 'downed', 'dead', 'prone', 'fled', 'yielded', 'readiness', 'mounted', 'weaponId', 'init', 'stressState', 'doomLeft', 'wear'];
   for (const [k, v] of Object.entries(b.patch || {})) if (allowed.includes(k)) cb[k] = v;
   if (b.patch && b.patch.wounds) cb.wounds = b.patch.wounds;
   if (b.patch && b.patch.removeWound != null) cb.wounds.splice(b.patch.removeWound, 1);

@@ -60,7 +60,7 @@ function openBuilder(ch, npc) {
 // ---------- setup ----------
 function renderSetup(main, v) {
   if (setupNode) { main.append(setupNode); return; }
-  const S = { participants: {}, mooks: [], terrain: { space: 'Open', footing: 'Dry', light: 'Day', note: '' }, startingBand: 'Long', formalDuel: false };
+  const S = { participants: {}, mooks: [], monsters: [], terrain: { space: 'Open', footing: 'Dry', light: 'Day', note: '' }, startingBand: 'Long', formalDuel: false };
   const node = h('div', {});
   function paint() {
     clear(node);
@@ -87,6 +87,14 @@ function renderSetup(main, v) {
         h('input', { type: 'number', value: 2, min: 1, max: 8, id: 'mookN' }),
         sel(['A', 'B', 'C', 'D'], 'B', x => node._ms = x),
         h('button', { class: 'mini', onclick: () => { S.mooks.push({ mookTemplate: node._mt || 'tough', count: +document.getElementById('mookN').value || 1, side: node._ms || 'B' }); paint(); } }, '+ add')),
+      h('div', { class: 'flexrow', style: 'margin-top:.4rem' },
+        h('b', {}, 'Beasts & monsters: '),
+        S.monsters.map((m, i) => h('span', { class: 'chip' }, `${m.count}× ${CONTENT.MONSTERS[m.monsterTemplate].name} (side ${m.side}) `,
+          h('a', { href: '#', onclick: e => { e.preventDefault(); S.monsters.splice(i, 1); paint(); } }, '✕'))),
+        sel(Object.keys(CONTENT.MONSTERS), 'wolf', x => node._mo = x, k => CONTENT.MONSTERS[k].name),
+        h('input', { type: 'number', value: 1, min: 1, max: 6, id: 'monN' }),
+        sel(['A', 'B', 'C', 'D'], 'B', x => node._mos = x),
+        h('button', { class: 'mini', onclick: () => { S.monsters.push({ monsterTemplate: node._mo || 'wolf', count: +document.getElementById('monN').value || 1, side: node._mos || 'B' }); paint(); } }, '+ add')),
       h('h3', {}, '2 · Where and how'),
       h('div', { class: 'flexrow' },
         h('label', {}, 'Preset '), sel(['', ...Object.keys(CONTENT.TERRAIN.presets)], '', k => { if (k) { Object.assign(S.terrain, CONTENT.TERRAIN.presets[k]); paint(); } }),
@@ -101,6 +109,7 @@ function renderSetup(main, v) {
       h('button', { class: 'primary', onclick: async () => {
         const participants = Object.entries(S.participants).filter(([, p]) => p.in).map(([characterId, p]) => ({ characterId, ...p }));
         for (const m of S.mooks) participants.push(m);
+        for (const m of S.monsters) participants.push(m);
         if (!participants.length) return toast('Nobody is fighting.');
         await api('/api/encounter/start', { participants, terrain: S.terrain, startingBand: S.startingBand, formalDuel: S.formalDuel });
         setupNode = null; TAB = 'encounter';
@@ -201,7 +210,7 @@ function overridePanel(c, enc) {
   return h('div', { class: 'card tight', style: 'background:var(--panel2)' },
     h('div', { class: 'flexrow' },
       h('b', {}, `Override ${c.name}: `),
-      c.kind === 'mook' ? num('Doom', 'doomLeft', c.doomLeft) : [num('SP', 'sp', c.sp), num('Blood', 'blood', c.blood), num('Stress', 'stress', c.stress), num('Daze', 'daze', c.daze), num('Grit', 'grit', c.grit)],
+      c.kind === 'mook' ? num('Doom', 'doomLeft', c.doomLeft) : [num('SP', 'sp', c.sp), num('Blood', 'blood', c.blood), num('Stress', 'stress', c.stress), num('Daze', 'daze', c.daze), num('Grit', 'grit', c.grit), num('Wear', 'wear', c.wear || 0)],
       h('label', {}, ' state '), sel(['', ...['White','Yellow','Red','Gray','Black']], '', x => { if (x) p.stressState = x; }),
       ['downed', 'prone', 'fled', 'yielded', 'dead'].map(f => h('label', {}, h('input', { type: 'checkbox', checked: !!c[f], onchange: e => p[f] = e.target.checked }), ' ' + f)),
       c.kind !== 'mook' ? [h('label', {}, ' weapon '), sel(c.sheet.weapons || [c.weaponId], c.weaponId, x => p.weaponId = x, k => CONTENT.WEAPONS[k] ? CONTENT.WEAPONS[k].name : k)] : null,
@@ -260,6 +269,15 @@ function renderReference(main) {
     h('div', { class: 'card' }, h('h2', {}, 'Maneuvers'), h('table', {},
       h('tr', {}, ['Maneuver', 'Grade', 'Effect'].map(x => h('th', {}, x))),
       Object.values(C.MANEUVERS).map(m => h('tr', {}, h('td', {}, m.name), h('td', {}, m.grade), h('td', { class: 'small' }, m.desc))))),
+    h('div', { class: 'card' }, h('h2', {}, 'Criticals (§1.8b)'),
+      h('p', { class: 'small' }, 'Natural 20 always (and always at least touches); 19 at Might +1; 18 at Might +3. Might = STR Adj, +1 two-handed. Crit roll: d20 + Might.'),
+      h('table', {}, C.CRIT_TIERS.map(t => h('tr', {}, h('td', {}, `≤ ${t.max === 99 ? '∞' : t.max}`), h('td', {}, t.name), h('td', { class: 'small' }, t.effect))))),
+    h('div', { class: 'card' }, h('h2', {}, 'The Bestiary'),
+      Object.entries(C.MONSTERS).map(([id, m]) => h('details', {},
+        h('summary', {}, h('b', {}, m.name), ' — ', m.epithet),
+        h('p', { class: 'small' }, C.ATTRS.map(a => `${a.id} ${m.attrs[a.id]}`).join(' · ')),
+        h('p', { class: 'small' }, `Arms: ${m.weapons.map(w => C.WEAPONS[w].name).join(', ')} · Hide: ${C.ARMOR[m.armor].name} (${C.ARMOR[m.armor].soak.C}/${C.ARMOR[m.armor].soak.T}/${C.ARMOR[m.armor].soak.B}) · Traits: ${m.traits.join(', ') || '—'} · ER ${m.er}`),
+        h('p', { class: 'small' }, m.notes)))),
     h('div', { class: 'card' }, h('h2', {}, 'The Twelve Schools'),
       Object.entries(C.SCHOOLS).map(([id, s]) => h('details', {},
         h('summary', {}, h('b', {}, s.name), ` — ${s.region} · Obscurity ${s.obscurity}`),

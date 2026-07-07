@@ -27,6 +27,8 @@ State persists in `app/data/state.json` — kill the server and restart, the tab
 
 Between blows, players can spend **Grit** (steady, shrug a wound, seize the Vor) and make free **Reading checks** to climb Familiarity rungs against enemy schools.
 
+Also automated: **Criticals** (§1.8b — natural 20s always touch and roll on the Telling→Legendary table, with Might widening the threat range and worsening the result), **localized wounds** (necks bleed extra, blood blinds, ribs break, legs fail — per the Chapter 1 table), **Armor Points & Wear** (soak absorbs each blow; hard hits batter the harness down over a fight), the **Chapter 10 bestiary** (twelve beasts and monsters with natural weapons and traits — pack, venom, dread, deathless, holdfast — added from the encounter setup screen like mooks), and a **🎲 roll-your-own-d20 toggle** on every declaration form: check it, roll the real die at the table, type the result, and the engine uses it for that attack.
+
 ## GM powers
 
 Everything is overridable: clocks, wounds, states, bands, the Vor, doom boxes. Add or strike world **Ledger lines** mid-fight ("rain begins −2", side-scoped). Apply **stress triggers** from the Chapter 3 table. Trigger squad **Cohesion checks**. Roll secretly. End it when it's ended.

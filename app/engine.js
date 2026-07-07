@@ -37,6 +37,7 @@ function derive(sheet) {
 }
 
 function hasTech(cb, id) { return cb.sheet && (cb.sheet.techniques || []).includes(id); }
+function hasTrait(cb, id) { return (cb.traits || []).includes(id); }
 function techDef(id) {
   for (const s of Object.values(C.SCHOOLS)) for (const t of s.techniques) if (t.id === id) return t;
   return null;
@@ -98,6 +99,7 @@ function conditionLines(cb) {
   const fb = fatigueBand(cb); const fp = fatiguePen(fb);
   if (fp) L.push({ cat: 'Condition', label: fb, val: fp });
   if (cb.flags.staggered) L.push({ cat: 'Condition', label: 'staggered', val: -2 });
+  if (cb.flags.poisoned) L.push({ cat: 'Condition', label: 'poisoned', val: -2 });
   return L;
 }
 function bandMismatch(weaponId, band) {
@@ -119,7 +121,7 @@ function spaceLine(weaponId, space) {
 
 // ---------- stress ----------
 function applyStress(enc, cb, amount, label, events, min1) {
-  if (cb.kind === 'mook') return;
+  if (cb.kind === 'mook' || hasTrait(cb, 'deathless')) return;
   let n = amount - cb.derived.erSoak;
   if (min1) n = Math.max(1, n);
   n = Math.max(0, n);
@@ -177,6 +179,9 @@ function applyDamage(enc, atk, def, decl, bracket, events, rng, opts = {}) {
   if (loc.dmgMod) dmg += loc.dmgMod;
   if (man.dmgMod) dmg += man.dmgMod;
   if (decl.techniqueId === 'firstblood') { bracket = { name: 'Graze (declared)', dmg: 0 }; dmg = mode.dmg + (loc.dmgMod || 0); }
+  const crit = decl.techniqueId === 'firstblood' ? null : (opts.crit || null);
+  if (crit && crit.tier.name === 'Telling blow') dmg += 3;
+  if (decl.maneuver === 'charge' && (C.WEAPONS[decl.weaponId] || {}).name === 'Gore (horns)') dmg += 2;
 
   // armor
   let soak = 0, soakNote = '';
@@ -190,6 +195,10 @@ function applyDamage(enc, atk, def, decl, bracket, events, rng, opts = {}) {
     }
     soak = soakSet[mode.type] || 0;
     if (mode.ap) soak = Math.max(0, soak - mode.ap);
+    // §4.3b — battering: every 4 Wear knocks 1 off all soak; hard blows and crits add Wear
+    const batter = Math.floor((def.wear || 0) / 4);
+    if (batter && soak > 0) { soak = Math.max(0, soak - batter); soakNote += ' (battered)'; }
+    if (soak > 0 && dmg >= soak) { def.wear = (def.wear || 0) + (crit ? 2 : 1); soakNote += ' [+wear]'; }
   }
   const tgh = def.kind === 'mook' ? 0 : def.derived.tghAdj;
   const net = Math.max(0, dmg - soak - tgh);
@@ -198,7 +207,8 @@ function applyDamage(enc, atk, def, decl, bracket, events, rng, opts = {}) {
   let text = `${atk.name} hits ${def.name} — ${bracket.name}, ${loc.name.toLowerCase()}: ${mode.dmg}+${bracket.dmg || 0} dmg vs soak ${soak}${soakNote} → net ${net}.`;
 
   if (def.kind === 'mook') {
-    const boxes = bracket.name.startsWith('Perfect') ? 3 : bracket.name.startsWith('Deep') ? 2 : bracket.name.startsWith('Bite') ? 1 : 0;
+    let boxes = bracket.name.startsWith('Perfect') ? 3 : bracket.name.startsWith('Deep') ? 2 : bracket.name.startsWith('Bite') ? 1 : 0;
+    if (crit) boxes += /Terrible|Legendary/.test(crit.tier.name) ? 2 : /Cruel|Maiming/.test(crit.tier.name) ? 1 : 0;
     def.doomLeft -= boxes;
     text += ` Doom −${boxes} (${Math.max(0, def.doomLeft)} left).`;
     if (def.doomLeft <= 0) { def.downed = true; text += ` ${def.name} is down!`; }
@@ -215,42 +225,100 @@ function applyDamage(enc, atk, def, decl, bracket, events, rng, opts = {}) {
 
   if (dazeTrack) {
     def.daze += net;
-    if (loc.daze) def.daze += 0;
+    if (hasTrait(atk, 'skullringer')) { def.daze += 2; text += ' (skull-ringer +2 Daze)'; }
     text += ` Daze +${net} → ${def.daze}.`;
     events.push({ t: 'hit', text });
     dazeCheck(def, events, rng);
     return { net, daze: true };
   }
 
-  const lvl = woundLevelFor(net);
+  let lvl = woundLevelFor(net);
+  // §1.8b — criticals shift the wound level after the pipeline
+  if (lvl && crit) {
+    const shift = /Terrible|Legendary/.test(crit.tier.name) ? 2 : /Cruel|Maiming/.test(crit.tier.name) ? 1 : 0;
+    if (shift) lvl = C.WOUND_LEVELS[Math.min(C.WOUND_LEVELS.length - 1, C.WOUND_LEVELS.indexOf(lvl) + shift)];
+    if (crit.tier.name === 'Legendary blow') {
+      lvl = ['Head', 'Neck & shoulder', 'Torso'].includes(loc.name) ? C.WOUND_LEVELS[4]
+        : C.WOUND_LEVELS[Math.max(3, C.WOUND_LEVELS.indexOf(lvl))];
+      if (atk.kind !== 'mook') atk.grit = Math.min(5, (atk.grit || 0) + 1);
+      text += ' A BLOW FOR THE SAGAS.';
+    }
+  }
   if (lvl) {
-    const wound = { loc: loc.name, level: lvl.name, pen: lvl.pen, blood: (lvl.bloodEdgedOnly && mode.type === 'B') ? 0 : lvl.blood };
+    const deathless = hasTrait(def, 'deathless');
+    const wound = { loc: loc.name, level: lvl.name,
+      pen: (deathless && ['Scratch', 'Light'].includes(lvl.name)) ? 0 : lvl.pen,
+      blood: deathless ? 0 : ((lvl.bloodEdgedOnly && mode.type === 'B') ? 0 : lvl.blood) };
     def.wounds.push(wound);
     def.blood += wound.blood;
-    text += ` ${lvl.name.toUpperCase()} wound (${lvl.pen} all rolls, Blood +${wound.blood}).`;
+    text += ` ${lvl.name.toUpperCase()} wound (${wound.pen} all rolls, Blood +${wound.blood}).`;
+    if (deathless && wound.pen === 0) text += ' It does not appear to notice.';
     if (loc.daze && net >= 4) { def.daze += 2; text += ' Head: +2 Daze.'; }
+    // localized effects (ch1, "Where the steel went")
+    const serious = ['Serious', 'Grievous', 'Mortal'].includes(lvl.name);
+    if (loc.name === 'Neck & shoulder' && !deathless) { def.blood += 1; wound.blood += 1; text += ' The neck weeps: +1 extra Blood.'; }
+    if (loc.name === 'Head' && serious) { def.flags.blinded = Math.max(def.flags.blinded || 0, 1); text += ' Blood sheets the eyes (Blinded, 1 Round).'; }
+    if (loc.name === 'Torso' && lvl.name === 'Serious') { def.sp = Math.max(0, def.sp - 2); text += ' The wind is driven out (−2 Stamina).'; }
+    if (loc.name === 'Torso' && ['Grievous', 'Mortal'].includes(lvl.name)) { def.flags.brokenRibs = true; text += ' Ribs crack: Breathe recovers only 1 hereafter.'; }
+    if (loc.name === 'Leg' && serious) { def.flags.legWound = true; text += ' The leg fails: Move −1, Void −2.'; }
+    if (loc.name === 'Off arm / hand' && serious && def.sheet.shield && def.sheet.shield !== 'none') {
+      const r0 = d20(rng) + bonus(def.sheet.attrs.RFX);
+      if (r0 < 15) { def.sheet.shield = 'none'; text += ` The shield falls (${r0} vs 15).`; }
+    }
+    // crit maims and their terror
+    if (crit && /Maiming|Terrible|Legendary/.test(crit.tier.name)) {
+      text += ' ' + applyMaim(def, loc, rng);
+      applyStress(enc, def, /Maiming/.test(crit.tier.name) ? 1 : 2, 'the maiming blow', events, true);
+      if (/Terrible|Legendary/.test(crit.tier.name))
+        for (const ally of enc.combatants.filter(c => c.side === def.side && c.id !== def.id && active(c) && c.kind !== 'mook'))
+          applyStress(enc, ally, 1, `seeing ${def.name} maimed`, events, true);
+    }
     // stress
     if (!def.flags.firstWoundTaken) { def.flags.firstWoundTaken = true; applyStress(enc, def, 1, 'first wound', events); }
     if (lvl.name === 'Serious') applyStress(enc, def, 2, 'serious wound', events);
     if (lvl.name === 'Grievous') applyStress(enc, def, 3, 'grievous wound', events);
     // pain / drop / knockdown
-    if (lvl.pain) {
+    if (lvl.pain && !deathless) {
+      const tn = lvl.pain + (loc.name === 'Neck & shoulder' && lvl.name === 'Grievous' ? 5 : 0);
       const r = d20(rng), tot = r + bonus(def.sheet.attrs.WIL);
-      if (tot < lvl.pain) { def.flags.loseNext = true; text += ` Pain check failed (${tot} vs ${lvl.pain}): loses next action.`; }
-      else text += ` Pain check held (${tot} vs ${lvl.pain}).`;
+      if (tot < tn) { def.flags.loseNext = true; text += ` Pain check failed (${tot} vs ${tn}): loses next action.`; }
+      else text += ` Pain check held (${tot} vs ${tn}).`;
     }
-    if (loc.name === 'Weapon arm' && ['Serious','Grievous','Mortal'].includes(lvl.name)) {
+    if (loc.name === 'Weapon arm' && serious) {
       const r = d20(rng) + bonus(def.sheet.attrs.CRD);
       if (r < 15) { def.flags.disarmed = true; text += ` Drop check failed (${r} vs 15): weapon falls!`; }
     }
-    if ((loc.name === 'Leg' && ['Serious','Grievous','Mortal'].includes(lvl.name)) || lvl.knockdown) {
-      const r = d20(rng) + bonus(def.sheet.attrs.BAL);
+    if ((loc.name === 'Leg' && serious) || lvl.knockdown) {
+      const r = d20(rng) + bonus(def.sheet.attrs.BAL) + (hasTrait(def, 'massive') ? 4 : 0);
       if (r < 15) { def.prone = true; text += ` Knockdown (${r} vs 15): ${def.name} goes down.`; }
     }
     if (lvl.mortal) { def.downed = true; def.dying = true; text += ` ${def.name.toUpperCase()} IS DOWN AND DYING (death clock: ${Math.ceil(bonus(def.sheet.attrs.TGH) / 2)} min).`; }
+    // venom rides the wound
+    const venomous = hasTrait(atk, 'venom') || (w.tags || []).includes('venom');
+    if (venomous && !def.flags.poisoned && def.kind !== 'mook' && !deathless) {
+      const rv = d20(rng) + bonus(def.sheet.attrs.TGH);
+      if (rv < 14) { def.flags.poisoned = true; text += ` VENOM takes hold (${rv} vs 14): −2 all rolls, strength drains.`; }
+      else text += ` The venom fails (${rv} vs 14).`;
+    }
   }
   events.push({ t: 'hit', text });
+  // bite-and-hold
+  if (hasTrait(atk, 'holdfast') && net > 0 && (C.WEAPONS[decl.weaponId] || {}).name === 'Bite' && enc.pairBand(atk.id, def.id) !== 'Bound') {
+    enc.setPairBand(atk.id, def.id, 'Bound'); enc.setRung(atk.id, def.id, 0);
+    events.push({ t: 'note', text: `${atk.name} BITES AND HOLDS — dragged to Bound.` });
+  }
   return { net };
+}
+// crit maim riders by location (§1.8b)
+function applyMaim(def, loc, rng) {
+  switch (loc.name) {
+    case 'Head': def.daze += 4; def.flags.blinded = Math.max(def.flags.blinded || 0, 1); return 'MAIM: helm rings, eyes sheet red (+4 Daze, Blinded).';
+    case 'Neck & shoulder': if (!hasTrait(def, 'deathless')) def.blood += 2; return 'MAIM: the neck opens (+2 Blood).';
+    case 'Weapon arm': def.flags.disarmed = true; def.flags.armUseless = true; return 'MAIM: the arm is ruined — the weapon falls.';
+    case 'Off arm / hand': if (def.sheet && def.sheet.shield !== 'none') def.sheet.shield = 'none'; return 'MAIM: grip and shield are ruined.';
+    case 'Leg': def.prone = true; def.flags.legWound = true; def.flags.legMaimed = true; return 'MAIM: down, and the leg will not answer (Move halved).';
+    default: def.flags.loseNext = true; def.sp = Math.max(0, def.sp - 2); return 'MAIM: the body folds (action lost, −2 Stamina).';
+  }
 }
 function dazeCheck(def, events, rng) {
   if (def.kind === 'mook') return;
@@ -285,6 +353,7 @@ function attackLedger(enc, atk, def, decl) {
   if (atk.readiness === 'Set' && enc.round === 1) L.push({ cat: 'Preparation', label: 'Set', val: 2 });
   if (decl.calledShot) {
     let v = decl.calledShot === 'head' ? -6 : decl.calledShot === 'gaps' ? -6 : -4;
+    if (decl.calledShot === 'head' && hasTrait(atk, 'eyeseeker')) v = -2;
     if (decl.calledShot === 'gaps') { if (band === 'Close') v = -4; if (band === 'Bound') v = -2; if (def.rung === 4) v = 0; }
     if (decl.maneuver === 'halfsword' && decl.calledShot === 'gaps') v = -4;
     if (hasTech(atk, 'guestknife') && v < 0) v = Math.min(0, v + 2);
@@ -305,6 +374,13 @@ function attackLedger(enc, atk, def, decl) {
   if (atk.flags.tornaTurn === def.id) { L.push({ cat: 'Technique', label: 'Torna-Fuye: the turn', val: 4 }); }
   // familiarity: attacker Intimate with defender's style
   if (def.kind !== 'mook' && def.sheet.school && famRung(atk, def.sheet.school) === 3) L.push({ cat: 'Familiarity', label: 'Intimate with their school', val: 1 });
+  // creature traits (ch10)
+  if (hasTrait(atk, 'pack')) {
+    const mates = enc.combatants.filter(c => c.id !== atk.id && c.side === atk.side && hasTrait(c, 'pack') && active(c) && (enc.declarations[c.id] || {}).targetId === def.id).length;
+    if (mates) L.push({ cat: 'Trait', label: 'the pack', val: Math.min(2, mates) });
+  }
+  if (hasTrait(def, 'small')) L.push({ cat: 'Situation', label: 'small target', val: -4 });
+  if (hasTrait(atk, 'frenzied') && (atk.wounds || []).length) L.push({ cat: 'Trait', label: 'frenzied', val: 2 });
   if (decl.ward) L.push({ cat: 'Ward', label: decl.ward.split(' (')[0], val: 1 });
   if (decl.gmLines) for (const l of decl.gmLines) L.push(l);
   for (const l of (enc.customLines || []).filter(x => !x.side || x.side === atk.side)) L.push({ cat: l.cat || 'GM', label: l.label, val: l.val });
@@ -325,6 +401,7 @@ function guardLedger(enc, def, atk, decl, atkDecl) {
   }
   if (mode === 'void') {
     if (hasTech(def, 'slipstrike')) L.push({ cat: 'Technique', label: 'Slip and Strike', val: 2 });
+    if (def.flags.legWound) L.push({ cat: 'Condition', label: 'leg wound', val: -2 });
     const foot = C.TERRAIN.footing[enc.terrain.footing] || 0;
     if (foot) {
       let v = foot;
@@ -342,6 +419,7 @@ function guardLedger(enc, def, atk, decl, atkDecl) {
       L.push({ cat: 'Technique', label: 'Colpo di Villano', val: 2 });
     if (enc.pairFlag(def.id, atk.id, 'defended') && hasTech(atk, 'stichslac') && mode === 'parry') L.push({ cat: 'Technique', label: 'vs Stichslac', val: -2 });
   }
+  if (hasTrait(def, 'frenzied') && (def.wounds || []).length) L.push({ cat: 'Trait', label: 'frenzied', val: -2 });
   L.push(...conditionLines(def));
   if (def.prone) L.push({ cat: 'Situation', label: 'prone', val: -4 });
   const extra = def.flags.guardsThisRound || 0;
@@ -566,7 +644,7 @@ function doContest(enc, atk, def, decl, man, events, rng) {
     mine = d20(rng) + attackCraft(atk, decl.weaponId) + (man.atkMod || 0)
       + (kind === 'beat' && hasTech(atk, 'meelswing') && C.WEAPONS[decl.weaponId].skill === 'hafted' ? 2 : 0)
       + (kind === 'hook' && hasTech(atk, 'axewarden') ? 2 : 0);
-    theirs = d20(rng) + (kind === 'hook' ? fwCraft(def) : (def.kind === 'mook' ? def.mook.threat : attackCraft(def, def.weaponId)));
+    theirs = d20(rng) + (kind === 'hook' ? fwCraft(def) + (hasTrait(def, 'massive') ? 4 : 0) : (def.kind === 'mook' ? def.mook.threat : attackCraft(def, def.weaponId)));
     const m = mine - theirs;
     events.push({ t: 'contest', text: `${atk.name} ${label}: ${mine} vs ${theirs} (margin ${m}).` });
     if (kind === 'zornhau') {
@@ -641,7 +719,9 @@ function doAttack(enc, atk, def, decl, events, rng, opt = {}) {
   if (enc.pairFlags(atk.id, def.id).obsessio) L.push({ cat: 'Technique', label: 'besieged (Obsessio)', val: -2 });
 
   const ap = opt.riposte ? 0 : Math.min(decl.ap || 0, cpNow(atk));
-  const die = d20(rng);
+  const manual = !opt.riposte && decl.manualD20 >= 1 && decl.manualD20 <= 20;
+  const die = manual ? Math.floor(decl.manualD20) : d20(rng);
+  const tableNote = manual ? ' [d20 rolled at the table]' : '';
   const atkTotal = die + attackCraft(atk, decl.weaponId) + ap + sumL(L) + (opt.riposte ? opt.riposte : 0);
 
   // defender guard
@@ -663,12 +743,13 @@ function doAttack(enc, atk, def, decl, events, rng, opt = {}) {
     const tn = (band === 'Long' ? 12 : 15) + (def.flags.movedThisRound ? 2 : 0) + (def.kind !== 'mook' ? gp : 0)
       + ((C.SHIELDS[(def.sheet || {}).shield || 'none'].missiles && band === 'Far') ? 2 : 0);
     const total = die + attackCraft(atk, decl.weaponId) + ap + sumL(L);
-    const margin = total - tn;
-    events.push({ t: 'roll', text: `${atk.name} looses at ${def.name}: d20 ${die} + craft → ${total} vs TN ${tn}${receipt(L, ap)}` });
+    let margin = total - tn;
+    if (die === 20 && margin < 1) margin = 1; // a natural 20 always touches
+    events.push({ t: 'roll', text: `${atk.name} looses at ${def.name}: d20 ${die}${tableNote} + craft → ${total} vs TN ${tn}${receipt(L, ap)}` });
     if (w.reload) atk.reloadLeft = w.reload;
     if (margin < 1) { events.push({ t: 'note', text: 'The shot goes wide.' }); return; }
     const bracket = C.MARGIN_BRACKETS.find(b => margin >= b.min);
-    return applyDamage(enc, atk, def, decl, bracket, events, rng);
+    return applyDamage(enc, atk, def, decl, bracket, events, rng, { crit: rollCrit(atk, w, die, events, rng) });
   }
 
   let margin = atkTotal - defTotal;
@@ -681,8 +762,8 @@ function doAttack(enc, atk, def, decl, events, rng, opt = {}) {
     def.grit -= 1; margin -= 4;
     events.push({ t: 'note', text: `${def.name} spends GRIT — steel turns on steel (+4 Guard).` });
   }
-  if (die === 20) margin = Math.max(margin + (margin >= 1 ? 5 : 1), 1); // improve one row-ish
-  events.push({ t: 'roll', text: `${atk.name}${opt.note ? ` (${opt.note})` : ''} attacks ${def.name} [${decl.maneuver}${decl.techniqueId ? '/' + decl.techniqueId : ''}]: ${atkTotal} vs ${defTotal} (${mode}${gp ? ` +${gp}GP` : ''}) — margin ${margin}.${receipt(L, ap)}` });
+  if (die === 20 && margin < 1) margin = 1; // a natural 20 always touches (§1.8b)
+  events.push({ t: 'roll', text: `${atk.name}${opt.note ? ` (${opt.note})` : ''} attacks ${def.name} [${decl.maneuver}${decl.techniqueId ? '/' + decl.techniqueId : ''}]: d20 ${die}${tableNote} → ${atkTotal} vs ${defTotal} (${mode}${gp ? ` +${gp}GP` : ''}) — margin ${margin}.${receipt(L, ap)}` });
   if (decl.techniqueId === 'secondknife') atk.flags.secondKnifeUsed = true;
   if (atk.flags.tornaTurn === def.id) atk.flags.tornaTurn = null;
 
@@ -709,7 +790,7 @@ function doAttack(enc, atk, def, decl, events, rng, opt = {}) {
     return;
   }
   const bracket = decl.techniqueId === 'firstblood' ? { name: 'Graze (declared)', dmg: 0 } : C.MARGIN_BRACKETS.find(b => margin >= b.min);
-  const res = applyDamage(enc, atk, def, decl, bracket, events, rng);
+  const res = applyDamage(enc, atk, def, decl, bracket, events, rng, { crit: rollCrit(atk, w, die, events, rng) });
   // spoil the counter-blow
   const bite = margin >= 3;
   if (bite && enc.declarations[def.id] && enc.declarations[def.id].targetId === atk.id && !((C.MANEUVERS[decl.maneuver] || {}).simul || (C.MANEUVERS[(enc.declarations[def.id] || {}).maneuver] || {}).simul))
@@ -718,6 +799,16 @@ function doAttack(enc, atk, def, decl, events, rng, opt = {}) {
   if (hasTech(atk, 'bloodprice') && decl.techniqueId === 'firstblood' && res.net > 0) applyStress(enc, def, 1, 'priced like a bullock', events, true);
   if (decl.techniqueId === 'winden' || decl.maneuver === 'bind') enc.setVor(atk.id, def.id, atk.id);
   if (res.net > 0) enc.setVor(atk.id, def.id, atk.id);
+}
+// §1.8b — Might Adj = STR Adj (+1 two-handed); threat 20 always, 19 at Might +1, 18 at Might +3.
+// Call only on a landed blow (margin ≥ 1); a natural 20 was already forced to touch.
+function rollCrit(atk, w, die, events, rng) {
+  const might = (atk.kind === 'mook' ? 0 : atk.derived.strAdj) + (w.hands === 2 ? 1 : 0);
+  if (!(die === 20 || (die === 19 && might >= 1) || (die === 18 && might >= 3))) return null;
+  const cr = d20(rng) + might;
+  const tier = C.CRIT_TIERS.find(t => cr <= t.max);
+  events.push({ t: 'note', text: `CRITICAL — the blow is a ${tier.name.toUpperCase()} (crit roll ${cr}: d20 + Might ${might >= 0 ? '+' : ''}${might}).` });
+  return { roll: cr, tier };
 }
 function riposte(enc, def, atk, events, rng, mod = 2) {
   const decl = { maneuver: 'strike', weaponId: def.weaponId, targetId: atk.id, mode: 0 };
@@ -744,8 +835,10 @@ function upkeep(enc, events, rng) {
     if (burden === 2 && enc.round % 4 === 0) cost += 1;
     if (burden === 3 && enc.round % 2 === 0) cost += 1;
     if (cb.blood >= 4) { cost += 1; }
+    if (cb.flags.poisoned) { cost += 1; }
     if (cb.flags.fullGuard && (C.MANEUVERS[decl.maneuver] || {}).breathe) {
-      const back = Math.max(1, 1 + cb.derived.endAdj);
+      let back = Math.max(1, 1 + cb.derived.endAdj);
+      if (cb.flags.brokenRibs) back = 1;
       cb.sp = Math.min(cb.spMax, cb.sp + back);
       events.push({ t: 'note', text: `${cb.name} breathes: +${back} Stamina.` });
       cost = 0;
@@ -771,6 +864,10 @@ function upkeep(enc, events, rng) {
 // entry checks at fight start (ch3 §3.4)
 function entryChecks(enc, rng) {
   const events = [];
+  // Dread (ch10): the uncanny charges the Composure clock before a blow lands
+  for (const d of enc.combatants.filter(c => hasTrait(c, 'dread')))
+    for (const foe of enc.combatants.filter(c => c.side !== d.side && c.kind !== 'mook'))
+      applyStress(enc, foe, 2, `facing the ${d.name}`, events, true);
   for (const cb of enc.combatants) {
     if (cb.kind === 'mook') continue;
     if (cb.readiness === 'Unready') { cb.stressState = 'White'; applyStress(enc, cb, 2, 'ambushed!', events); continue; }
@@ -876,10 +973,13 @@ function statusLine(c) {
     if (c.prone) bits.push('prone');
     if (c.flags.disarmed) bits.push('disarmed');
     if (c.daze >= 4) bits.push(`dazed ${c.daze}`);
+    if ((c.wear || 0) >= 4) bits.push('harness battered');
+    if (c.flags.poisoned) bits.push('poisoned');
+    if (c.flags.legWound) bits.push('limping');
   }
   return bits.length ? bits.join(', ') : 'unhurt and steady';
 }
 
 module.exports = { bonus, adj, d20, erGrade, derive, attackCraft, guardCraft, cpNow, fatigueBand, woundPen,
   resolveRound, entryChecks, readingCheck, cohesionCheck, autoDeclare, draftSummary, statusLine, famRung,
-  bandMismatch, applyStress, updateStressState, hasTech, techDef, bestGuardMode, active };
+  bandMismatch, applyStress, updateStressState, hasTech, hasTrait, techDef, bestGuardMode, active };

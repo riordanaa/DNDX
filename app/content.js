@@ -58,6 +58,20 @@ const WEAPONS = {
   tankard:    { name: 'Tankard / stone in fist', skill: 'brawling', spd: 1, bands: ['Close'], bulk: 0, hands: 1, modes: [{ type:'B', dmg:2 }], tags: ['daze','improvised'] },
   stool:      { name: 'Stool / bench-end', skill: 'brawling', spd: -1, bands: ['Sword','Close'], bulk: 2, hands: 1, modes: [{ type:'B', dmg:3 }], tags: ['daze','improvised'] },
   torch:      { name: 'Torch', skill: 'brawling', spd: 0, bands: ['Sword','Close'], bulk: 1, hands: 1, modes: [{ type:'B', dmg:2 }], tags: ['daze','fear'], note: 'Bite+ forces Nerve TN 12' },
+  // natural arms (ch10)
+  bite:       { name: 'Bite', skill: 'brawling', spd: 1, bands: ['Close','Bound'], bulk: 0, hands: 0, natural: true, modes: [{ type:'C', dmg:4 }], tags: [] },
+  light_claws:{ name: 'Light claws', skill: 'brawling', spd: 2, bands: ['Close'], bulk: 0, hands: 0, natural: true, modes: [{ type:'C', dmg:4 }], tags: [] },
+  heavy_claws:{ name: 'Heavy claws', skill: 'brawling', spd: 0, bands: ['Close','Bound'], bulk: 0, hands: 0, natural: true, modes: [{ type:'C', dmg:6 }], tags: [] },
+  tusks:      { name: 'Tusks', skill: 'brawling', spd: 1, bands: ['Close'], bulk: 0, hands: 0, natural: true, modes: [{ type:'T', dmg:5 }], tags: [] },
+  gore:       { name: 'Gore (horns)', skill: 'brawling', spd: 0, bands: ['Close'], bulk: 0, hands: 0, natural: true, modes: [{ type:'T', dmg:7 }], tags: [], note: '+2 on a Charge' },
+  trample:    { name: 'Trample', skill: 'brawling', spd: -1, bands: ['Close','Bound'], bulk: 0, hands: 0, natural: true, modes: [{ type:'B', dmg:6 }], tags: ['daze'], note: 'best vs the prone' },
+  venom_fangs:{ name: 'Venom fangs', skill: 'brawling', spd: 2, bands: ['Close','Bound'], bulk: 0, hands: 0, natural: true, modes: [{ type:'T', dmg:1 }], tags: ['venom'] },
+  talons:     { name: 'Talons', skill: 'brawling', spd: 2, bands: ['Close'], bulk: 0, hands: 0, natural: true, modes: [{ type:'C', dmg:3 }], tags: [] },
+  corpse_fist:{ name: 'Corpse-fist', skill: 'brawling', spd: 0, bands: ['Close','Bound'], bulk: 0, hands: 0, natural: true, modes: [{ type:'B', dmg:5 }], tags: ['daze'] },
+  rend_claws: { name: 'Rending claws', skill: 'brawling', spd: 1, bands: ['Close','Bound'], bulk: 0, hands: 0, natural: true, modes: [{ type:'C', dmg:5 }], tags: [] },
+  giant_fist: { name: "Giant's fist", skill: 'brawling', spd: -1, bands: ['Sword','Close'], bulk: 0, hands: 0, natural: true, modes: [{ type:'B', dmg:7 }], tags: ['daze'] },
+  fanged_maw: { name: 'Fanged maw', skill: 'brawling', spd: 1, bands: ['Close','Bound'], bulk: 0, hands: 0, natural: true, modes: [{ type:'T', dmg:6 }], tags: [] },
+  tail_sweep: { name: 'Tail sweep', skill: 'brawling', spd: -1, bands: ['Sword','Close'], bulk: 0, hands: 0, natural: true, modes: [{ type:'B', dmg:6 }], tags: ['sweep'] },
 };
 
 const ARMOR = {
@@ -68,6 +82,13 @@ const ARMOR = {
   lamellar:  { name: 'Lamellar (iron)', soak: { C:5, T:4, B:2 }, burden: 2 },
   brigandine:{ name: 'Brigandine / coat of plates', soak: { C:6, T:4, B:2 }, burden: 2 },
   plate:     { name: 'Full plate harness', soak: { C:8, T:6, B:3 }, burden: 3, gaps: true },
+  // natural hides (ch10)
+  fur:        { name: 'Fur & hide', soak: { C:1, T:1, B:1 }, burden: 0, natural: true },
+  bristle:    { name: 'Bristle & fat', soak: { C:2, T:2, B:1 }, burden: 0, natural: true },
+  thick_hide: { name: 'Thick hide', soak: { C:3, T:2, B:2 }, burden: 0, natural: true },
+  grave_flesh:{ name: 'Grave-flesh', soak: { C:3, T:3, B:1 }, burden: 0, natural: true },
+  div_hide:   { name: 'Div-hide', soak: { C:4, T:3, B:3 }, burden: 0, natural: true },
+  scales:     { name: 'Wyrm scales', soak: { C:5, T:4, B:2 }, burden: 0, natural: true },
 };
 
 const SHIELDS = {
@@ -242,6 +263,67 @@ const MOOK_TEMPLATES = {
   bravo:    { name: 'Guild Bravo', threat: 10, guard: 15, doom: 2, nerve: 50, weapon: 'sabre', wname: 'sabre (6C)', dmg: 6, dtype: 'C' },
 };
 
+// Chapter 10 — creatures that fight with natural weapons. Full combatants (16 attrs), plus traits.
+const MONSTERS = {
+  wolf: { name: 'Wolf', epithet: 'the grey judge of winters',
+    attrs: { STR:50,END:70,TGH:50,FRM:30,QCK:75,RFX:75,CRD:40,BAL:70,PER:80,BTL:50,CUN:55,DSC:30,NRV:40,WIL:40,AGG:60,PRS:40 },
+    skills: { brawling:55, footwork:60, grappling:45, stealth:55 }, weapons: ['bite'], armor: 'fur',
+    traits: ['pack'], er: 50, temperament: 'flight', notes: 'Circles to flanks; presses the Winded; leaves after two wounds.' },
+  boar: { name: 'Boar', epithet: 'the reason the spear has a crossbar',
+    attrs: { STR:70,END:75,TGH:75,FRM:55,QCK:60,RFX:55,CRD:30,BAL:55,PER:60,BTL:35,CUN:30,DSC:25,NRV:65,WIL:70,AGG:80,PRS:55 },
+    skills: { brawling:55, footwork:40 }, weapons: ['tusks'], armor: 'bristle',
+    traits: ['frenzied','massive'], er: 55, temperament: 'frenzy', notes: 'Charges in straight lines. Brace or be opened.' },
+  bear: { name: 'Brown Bear', epithet: 'the argument you lose',
+    attrs: { STR:90,END:80,TGH:85,FRM:90,QCK:55,RFX:55,CRD:35,BAL:60,PER:65,BTL:40,CUN:35,DSC:30,NRV:70,WIL:65,AGG:55,PRS:80 },
+    skills: { brawling:65, grappling:70, footwork:35 }, weapons: ['heavy_claws'], armor: 'thick_hide',
+    traits: ['massive'], er: 60, temperament: 'flight', notes: 'Swats to knock down, then the Hug (+16 grapple with Frame).' },
+  aurochs: { name: 'Aurochs Bull', epithet: 'a wall, moving',
+    attrs: { STR:95,END:85,TGH:80,FRM:95,QCK:60,RFX:45,CRD:25,BAL:55,PER:55,BTL:30,CUN:20,DSC:20,NRV:55,WIL:60,AGG:70,PRS:75 },
+    skills: { brawling:45, footwork:35 }, weapons: ['gore','trample'], armor: 'thick_hide',
+    traits: ['massive'], er: 50, temperament: 'frenzy', notes: 'Charge, the ground, the Trample — in that order.' },
+  mastiff: { name: 'War Mastiff', epithet: 'loyalty, ninety pounds of it',
+    attrs: { STR:55,END:65,TGH:55,FRM:35,QCK:70,RFX:70,CRD:35,BAL:60,PER:75,BTL:45,CUN:40,DSC:55,NRV:60,WIL:60,AGG:70,PRS:50 },
+    skills: { brawling:55, grappling:50, footwork:55 }, weapons: ['bite'], armor: 'padded',
+    traits: ['holdfast'], er: 55, temperament: 'flight', notes: 'Bites and HOLDS the weapon arm while the handler works.' },
+  leopard: { name: 'Leopard', epithet: 'the argument you never hear',
+    attrs: { STR:60,END:60,TGH:50,FRM:40,QCK:90,RFX:85,CRD:45,BAL:85,PER:85,BTL:45,CUN:60,DSC:25,NRV:50,WIL:45,AGG:65,PRS:55 },
+    skills: { brawling:60, footwork:70, stealth:80, grappling:50 }, weapons: ['light_claws','bite'], armor: 'fur',
+    traits: [], er: 55, temperament: 'flight', notes: 'The whole fight is Round 1, from ambush. One wound and it vanishes.' },
+  viper: { name: 'Steppe Viper', epithet: 'small print, sudden terms',
+    attrs: { STR:15,END:40,TGH:25,FRM:5,QCK:80,RFX:85,CRD:30,BAL:50,PER:60,BTL:20,CUN:30,DSC:10,NRV:30,WIL:30,AGG:50,PRS:30 },
+    skills: { brawling:55, stealth:70 }, weapons: ['venom_fangs'], armor: 'none',
+    traits: ['venom','small'], er: 40, temperament: 'flight', notes: 'Wants to leave. Dangerous once, at the ankle.' },
+  eagle: { name: 'Golden Eagle', epithet: "the sky's opinion of your face",
+    attrs: { STR:30,END:55,TGH:30,FRM:10,QCK:85,RFX:90,CRD:50,BAL:75,PER:95,BTL:40,CUN:40,DSC:45,NRV:45,WIL:40,AGG:60,PRS:50 },
+    skills: { brawling:50, footwork:75 }, weapons: ['talons'], armor: 'none',
+    traits: ['eyeseeker','small'], er: 50, temperament: 'flight', notes: 'Winged (GM): swoops Far→Close as a Charge; unpursuable between passes.' },
+  draugr: { name: 'Draugr', epithet: 'the tenant who will not leave the mound',
+    attrs: { STR:85,END:90,TGH:85,FRM:70,QCK:40,RFX:45,CRD:45,BAL:50,PER:50,BTL:45,CUN:40,DSC:60,NRV:100,WIL:95,AGG:75,PRS:85 },
+    skills: { brawling:45, grappling:65, sidearm:50 }, weapons: ['corpse_fist','arming'], armor: 'grave_flesh',
+    traits: ['deathless','dread','massive'], er: 90, temperament: 'frenzy', notes: 'Grave-cold (GM): +1 Stress per Round it grapples you. Take the head.' },
+  ghul: { name: 'Ghul', epithet: 'the friend you buried, smiling on the road',
+    attrs: { STR:65,END:70,TGH:60,FRM:50,QCK:70,RFX:65,CRD:50,BAL:60,PER:70,BTL:50,CUN:85,DSC:40,NRV:75,WIL:60,AGG:70,PRS:70 },
+    skills: { brawling:65, stealth:65, footwork:55, grappling:50 }, weapons: ['rend_claws'], armor: 'bristle',
+    traits: ['dread'], er: 65, temperament: 'flight', notes: 'Shape-stolen (GM): foes start Unready unless Perception TN 18. Wounds infect at +3 TN.' },
+  div: { name: 'Div', epithet: 'what Rostam fought, and you are not Rostam',
+    attrs: { STR:100,END:85,TGH:90,FRM:100,QCK:45,RFX:50,CRD:35,BAL:55,PER:55,BTL:45,CUN:55,DSC:35,NRV:85,WIL:80,AGG:85,PRS:95 },
+    skills: { brawling:55, grappling:60, thrown:45 }, weapons: ['giant_fist'], armor: 'div_hide',
+    traits: ['dread','massive','skullringer'], er: 75, temperament: 'frenzy', notes: 'CP 4 is the seam: it cannot read a fight. Feint, void, and run its clock.' },
+  zmey: { name: 'Zmey Wyrm (young)', epithet: "the river's toll-keeper",
+    attrs: { STR:80,END:80,TGH:80,FRM:85,QCK:65,RFX:60,CRD:40,BAL:60,PER:70,BTL:45,CUN:60,DSC:40,NRV:80,WIL:70,AGG:75,PRS:90 },
+    skills: { brawling:60, grappling:70, footwork:45 }, weapons: ['fanged_maw','tail_sweep'], armor: 'scales',
+    traits: ['dread','massive'], er: 70, temperament: 'frenzy', notes: 'Coil-crush (GM): 4B/Round at Dominant Tie+. Fears fire: torch Intimidate +4.' },
+};
+
+// §1.8b — the Critical Roll (d20 + Might Adj; Might = STR Adj, +1 two-handed)
+const CRIT_TIERS = [
+  { max: 5,  name: 'Telling blow',   effect: '+3 damage' },
+  { max: 10, name: 'Cruel blow',     effect: 'wound one level worse; +1 Blood' },
+  { max: 14, name: 'Maiming blow',   effect: 'one level worse + location maim; 1 Stress' },
+  { max: 18, name: 'Terrible blow',  effect: 'two levels worse + maim; 2 Stress (+1 to watching allies)' },
+  { max: 99, name: 'Legendary blow', effect: 'as Terrible; head/neck/torso → Mortal, limb shattered; +1 Grit to the dealer' },
+];
+
 const TERRAIN = {
   space:   { Open: null, Confined: 2, Tight: 1, Pressed: 0 }, // value = max free Bulk (null = no cap); Bulk+1 → −4, +2 → unusable
   footing: { Dry: 0, Slick: -2, Treacherous: -4 },
@@ -295,5 +377,5 @@ const STRESS_STATES = ['White','Yellow','Red','Gray','Black'];
 const READINESS = ['Unready','Wary','Ready','Set'];
 
 module.exports = { ATTRS, SKILLS, BANDS, GRAPPLE_RUNGS, WEAPONS, ARMOR, SHIELDS, MANEUVERS, SCHOOLS,
-  BACKGROUNDS, SCHOOLING, TECH_SLOTS, ER_GRADES, MOOK_TEMPLATES, TERRAIN, HIT_LOCATIONS, WOUND_LEVELS,
-  MARGIN_BRACKETS, STRESS_TRIGGERS, FAMILIARITY, STRESS_STATES, READINESS };
+  BACKGROUNDS, SCHOOLING, TECH_SLOTS, ER_GRADES, MOOK_TEMPLATES, MONSTERS, CRIT_TIERS, TERRAIN,
+  HIT_LOCATIONS, WOUND_LEVELS, MARGIN_BRACKETS, STRESS_TRIGGERS, FAMILIARITY, STRESS_STATES, READINESS };
